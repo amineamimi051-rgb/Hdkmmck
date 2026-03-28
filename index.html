@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صندوق المكافآت الأسطوري</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: radial-gradient(circle at center, #1a1f3d 0%, #0a0e27 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* خلفية متحركة */
+        .stars {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(255,215,0,0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(170,68,255,0.1) 0%, transparent 50%);
+        }
+
+        .container {
+            text-align: center;
+            z-index: 1;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ffd700, #ffed4e, #ffd700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255,215,0,0.3);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        .subtitle {
+            color: #8b92b4;
+            margin-bottom: 30px;
+            font-size: 1rem;
+        }
+
+        /* الصندوق 3D المتحرك */
+        .chest-container {
+            width: 180px;
+            height: 180px;
+            margin: 20px auto;
+            position: relative;
+            cursor: pointer;
+            filter: drop-shadow(0 0 30px rgba(255,215,0,0.4));
+        }
+
+        .chest {
+            font-size: 140px;
+            line-height: 180px;
+            animation: float 3s ease-in-out infinite;
+            transition: all 0.3s;
+            display: block;
+        }
+
+        .chest:hover {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 50px rgba(255,215,0,0.8));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-20px) rotate(3deg); }
+        }
+
+        .chest.opening {
+            animation: openShake 0.6s ease-in-out forwards;
+        }
+
+        @keyframes openShake {
+            0% { transform: scale(1) rotate(0); }
+            25% { transform: scale(1.2) rotate(-15deg); }
+            50% { transform: scale(1.3) rotate(10deg); }
+            75% { transform: scale(1.1) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        /* جدول الاحتمالات المبسط */
+        .rarity-table {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px auto;
+            max-width: 350px;
+            font-size: 0.9rem;
+        }
+
+        .rarity-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .rarity-name {
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legendary { color: #ff4444; text-shadow: 0 0 10px rgba(255,68,68,0.5); }
+        .epic { color: #aa44ff; text-shadow: 0 0 10px rgba(170,68,255,0.5); }
+        .rare { color: #4488ff; text-shadow: 0 0 10px rgba(68,136,255,0.5); }
+        .uncommon { color: #44ff88; }
+        .common { color: #aaaaaa; }
+
+        .rarity-chance {
+            font-weight: 900;
+            font-size: 0.85rem;
+        }
+
+        /* شاشة النتيجة */
+        .result-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.5s;
+        }
+
+        .result-screen.show { display: flex; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .reward-card {
+            background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,215,0,0.05));
+            border: 2px solid #ffd700;
+            border-radius: 25px;
+            padding: 50px 40px;
+            text-align: center;
+            animation: cardPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 60px rgba(255,215,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .reward-card::before {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.1) 0%, transparent 70%);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes cardPop {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        .reward-icon {
+            font-size: 70px;
+            margin-bottom: 15px;
+            animation: iconFloat 2s ease-in-out infinite;
+            position: relative;
+            z-index: 1;
+            filter: drop-shadow(0 0 20px currentColor);
+        }
+
+        @keyframes iconFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .reward-amount {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ffd700, #fff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .reward-type {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .countdown-box {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px 30px;
+            margin-top: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .countdown-text {
+            color: #8b92b4;
+            font-size: 1rem;
+        }
+
+        .countdown-num {
+            color: #ffd700;
+            font-weight: 900;
+            font-size: 1.5rem;
+        }
+
+        .skip-btn {
+            margin-top: 15px;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.3);
+            color: rgba(255,255,255,0.6);
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .skip-btn:hover {
+            border-color: #ffd700;
+            color: #ffd700;
+            background: rgba(255,215,0,0.1);
+        }
+
+        /* كونفيتي */
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 101;
+            animation: confetti-fall linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .glow-text {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px currentColor; }
+            to { text-shadow: 0 0 30px currentColor, 0 0 50px currentColor; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div class="container" id="mainBox">
+        <h1>📦 صندوق المكافآت</h1>
+        <p class="subtitle">اضغط على الصندوق للحصول على مكافأة عشوائية!</p>
+        
+        <div class="chest-container" onclick="openChest()">
+            <div class="chest" id="chest">🎁</div>
+        </div>
+
+        <!-- جدول الاحتمالات -->
+        <div class="rarity-table">
+            <div class="rarity-row">
+                <div class="rarity-name legendary">🔥 أسطوري</div>
+                <div class="rarity-chance legendary">0.5%</div>
+            </div>
+            <div class="rarity-row">
+                <div class="rarity-name epic">⚡ ملحمي</div>
+                <div class="rarity-chance epic">4%</div>
+            </div>
+            <div class="rarity-row">
+                <div class="rarity-name rare">💎 نادر</div>
+                <div class="rarity-chance rare">10%</div>
+            </div>
+            <div class="rarity-row">
+                <div class="rarity-name uncommon">✨ غير شائع</div>
+                <div class="rarity-chance uncommon">15%</div>
+            </div>
+            <div class="rarity-row">
+                <div class="rarity-name common">📦 شائع</div>
+                <div class="rarity-chance common">70.5%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة النتيجة -->
+    <div class="result-screen" id="resultScreen">
+        <div class="reward-card">
+            <div class="reward-icon" id="resIcon">🪙</div>
+            <div class="reward-amount" id="resAmount">+100</div>
+            <div class="reward-type" id="resType">شائع</div>
+            
+            <div class="countdown-box">
+                <div class="countdown-text">
+                    الانتقال للعبة خلال <span class="countdown-num" id="timer">3</span> ثوانٍ
+                </div>
+            </div>
+            
+            <button class="skip-btn" onclick="skip()">الانتقال الآن ←</button>
+        </div>
+    </div>
+
+    <script>
+        // ╔══════════════════════════════════════════════════════════╗
+        // ║  ⚠️ هنا ضع رابط لعبتك على GitHub Pages                 ║
+        // ╚══════════════════════════════════════════════════════════╝
+        
+        const GAME_URL = "https://yourusername.github.io/yourrepo/game.html";
+        
+        // ╔══════════════════════════════════════════════════════════╗
+        // ║  مثال: "https://amineamimi051-rgb.github.io/Germain/"   ║
+        // ╚══════════════════════════════════════════════════════════╝
+
+        // نظام المكافآت (12 نوع) - نسب محسنة
+        const REWARDS = [
+            // 🔥 أسطوري (0.5%) - جائزة كبيرة جداً
+            { type: 'coins', amount: 1000, icon: '💎', name: '1000 عملة', rarity: 'legendary', chance: 0.5, color: '#ff4444' },
+            
+            // ⚡ ملحمي (4%) - جوائز قيمة
+            { type: 'freezes', amount: 10, icon: '❄️', name: '10 تجميد', rarity: 'epic', chance: 2, color: '#aa44ff' },
+            { type: 'reveals', amount: 5, icon: '👁️', name: '5 كشف', rarity: 'epic', chance: 2, color: '#aa44ff' },
+            
+            // 💎 نادر (10%) - جوائز جيدة
+            { type: 'hints', amount: 10, icon: '💡', name: '10 تلميحات', rarity: 'rare', chance: 5, color: '#4488ff' },
+            { type: 'coins', amount: 500, icon: '🪙', name: '500 عملة', rarity: 'rare', chance: 5, color: '#4488ff' },
+            
+            // ✨ غير شائع (15%) - جوائز متوسطة
+            { type: 'hearts', amount: 3, icon: '❤️', name: '3 قلوب', rarity: 'uncommon', chance: 8, color: '#44ff88' },
+            { type: 'freezeRobot', amount: 3, icon: '🥶', name: '3 تجميد روبوت', rarity: 'uncommon', chance: 7, color: '#44ff88' },
+            
+            // 📦 شائع (70.5%) - جوائز بسيطة
+            { type: 'hints', amount: 5, icon: '💡', name: '5 تلميحات', rarity: 'common', chance: 15, color: '#aaaaaa' },
+            { type: 'coins', amount: 100, icon: '🪙', name: '100 عملة', rarity: 'common', chance: 20, color: '#aaaaaa' },
+            { type: 'xp', amount: 50, icon: '⭐', name: '50 خبرة', rarity: 'common', chance: 20, color: '#aaaaaa' },
+            { type: 'hints', amount: 2, icon: '💡', name: '2 تلميح', rarity: 'common', chance: 15.5, color: '#aaaaaa' }
+        ];
+
+        let selectedReward = null;
+        let timerInterval = null;
+
+        function openChest() {
+            const chest = document.getElementById('chest');
+            if (chest.classList.contains('opening')) return;
+            
+            chest.classList.add('opening');
+            chest.textContent = '✨';
+            
+            // اختيار المكافأة
+            selectedReward = pickReward();
+            
+            // كونفيتي ملون حسب الندرة
+            createConfetti(selectedReward.rarity, selectedReward.color);
+            
+            // الانتقال للنتيجة
+            setTimeout(() => {
+                showResult(selectedReward);
+            }, 700);
+        }
+
+        function pickReward() {
+            const rand = Math.random() * 100;
+            let cumulative = 0;
+            
+            for (let reward of REWARDS) {
+                cumulative += reward.chance;
+                if (rand <= cumulative) {
+                    return reward;
+                }
+            }
+            return REWARDS[REWARDS.length - 1];
+        }
+
+        function showResult(reward) {
+            document.getElementById('mainBox').style.display = 'none';
+            document.getElementById('resultScreen').classList.add('show');
+            
+            // تعيين المحتوى
+            document.getElementById('resIcon').textContent = reward.icon;
+            document.getElementById('resIcon').style.color = reward.color;
+            document.getElementById('resAmount').textContent = `+${reward.amount}`;
+            
+            const typeEl = document.getElementById('resType');
+            const rarityNames = {
+                legendary: '🔥 أسطوري',
+                epic: '⚡ ملحمي',
+                rare: '💎 نادر',
+                uncommon: '✨ غير شائع',
+                common: '📦 شائع'
+            };
+            typeEl.textContent = rarityNames[reward.rarity];
+            typeEl.style.background = reward.color + '22';
+            typeEl.style.border = `2px solid ${reward.color}`;
+            typeEl.style.color = reward.color;
+            typeEl.classList.add('glow-text');
+            
+            // بناء الرابط مع المكافأة
+            const params = new URLSearchParams();
+            params.set('reward', '1');
+            params.set('type', reward.type);
+            params.set('amount', reward.amount);
+            params.set('rarity', reward.rarity);
+            
+            window.finalUrl = GAME_URL + '?' + params.toString();
+            
+            // بدء العد التنازلي
+            startTimer();
+        }
+
+        function createConfetti(rarity, color) {
+            const count = rarity === 'legendary' ? 100 : rarity === 'epic' ? 70 : rarity === 'rare' ? 50 : 30;
+            const colors = rarity === 'legendary' ? ['#ff0000', '#ffd700', '#ff4444'] : 
+                          rarity === 'epic' ? ['#aa44ff', '#ff44aa', '#aa00ff'] :
+                          rarity === 'rare' ? ['#4488ff', '#44aaff', '#0044ff'] :
+                          [color, '#ffffff', '#aaaaaa'];
+            
+            for (let i = 0; i < count; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                const size = Math.random() * 8 + 4;
+                conf.style.cssText = `
+                    left: ${Math.random() * 100}vw;
+                    top: -10px;
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: ${colors[Math.floor(Math.random() * colors.length)]};
+                    border-radius: ${Math.random() > 0.5 ? '50%' : '0'};
+                    animation-duration: ${Math.random() * 3 + 2}s;
+                    box-shadow: 0 0 10px currentColor;
+                `;
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 5000);
+            }
+        }
+
+        function startTimer() {
+            let seconds = 3;
+            const timerEl = document.getElementById('timer');
+            
+            timerInterval = setInterval(() => {
+                timerEl.textContent = seconds;
+                seconds--;
+                
+                if (seconds < 0) {
+                    clearInterval(timerInterval);
+                    goToGame();
+                }
+            }, 1000);
+        }
+
+        function skip() {
+            clearInterval(timerInterval);
+            goToGame();
+        }
+
+        function goToGame() {
+            if (!window.finalUrl || window.finalUrl.includes('yourusername')) {
+                alert('⚠️ الرجاء تعديل GAME_URL في الكود أولاً!');
+                return;
+            }
+            window.location.href = window.finalUrl;
+        }
+    </script>
+
+</body>
+</html>
